@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id       String @id @default(cuid())
+  username String @unique
+  password String
+  role     String
+
+  quizzes      Quiz[]
+  participants Participant[]
+  answers      Answer[]
+}
+
+model Quiz {
+  id          String   @id @default(cuid())
+  title       String
+  roomCode    String   @unique
+  isActive    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  organizerId String
+  organizer   User     @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+
+  questions    Question[]
+  participants Participant[]
+}
+
+model Question {
+  id        String   @id @default(cuid())
+  text      String
+  imageUrl  String?
+  type      String
+  timeLimit Int
+  options   String
+  correct   String
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  answers Answer[]
+}
+
+model Participant {
+  id        String @id @default(cuid())
+  userId    String
+  quizId    String
+  score     Int    @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  answers Answer[]
+
+  @@unique([userId, quizId])
+}
+
+model Answer {
+  id            String   @id @default(cuid())
+  participantId String
+  questionId    String
+  answer        String
+  isCorrect     Boolean
+  points        Int
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  question    Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
